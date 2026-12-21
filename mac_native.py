@@ -11,6 +11,7 @@ Both need the permissions the terminal already has (Screen Recording, Accessibil
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -148,6 +149,20 @@ def find_app(name: str = ""):
     raise ValueError(f'no running app named "{name}"; open it first')
 
 
+_SQUARE = re.compile(r"\b[a-h][1-8]$")
+
+
+def _unflip_chess(app, found: list[Element]) -> None:
+    """Apple's Chess reports its squares upside down inside the board view; put them where they are drawn."""
+    if app.bundleIdentifier() != "com.apple.Chess":
+        return
+    for e in found:
+        if _SQUARE.search(e.name):
+            view = _frame(_attr(e.ref, "AXParent"))
+            if view:
+                e.y = 2 * view[1] + view[3] - e.y
+
+
 def list_elements(screen_w: float, screen_h: float, limit: int = 150, query: str = "",
                   app_name: str = "") -> tuple[str, list[Element]]:
     """Actionable, visible elements of an app (default: the frontmost one), in reading order."""
@@ -177,6 +192,7 @@ def list_elements(screen_w: float, screen_h: float, limit: int = 150, query: str
             continue
         children = _attr(element, "AXChildren") or []
         queue.extend(children)
+    _unflip_chess(app, found)
     found.sort(key=lambda e: (round(e.y / 8), e.x))
     _last = found[:limit]
     return _last_app, _last

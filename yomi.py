@@ -53,6 +53,7 @@ SYSTEM_PROMPT = """You are Yomi, an assistant that operates the user's Mac on th
 The computer is macOS. Use the Command key ("cmd") for shortcuts such as cmd+c, cmd+v, cmd+space (Spotlight) and cmd+tab, not ctrl.
 A large dark arrow with a small white label, drawn on top of the screen, is Yomi's own pointer showing your last action; ignore it and never click it.
 Use the "ui" tool for buttons, checkboxes, menus and text fields: "list" reads the frontmost app's controls with their names, "press" presses one by id. It is exact and cheaper than clicking coordinates from a screenshot. Batch several presses in one turn (for example every key of a calculation) and only look at the screen when you need to check the result. Fall back to clicking coordinates when an element is not listed.
+In Apple's Chess app the "ui" list names every square and piece (such as "白兵, e2"). To move, press the piece's square, then the target square, wait 6 seconds for the opponent, and list again, all in one turn. If the opponent has not replied yet, wait and list again. Never drag pieces.
 Prefer fast paths: open apps with cmd+space then type the app name and press Return; open websites by focusing the browser address bar with cmd+l.
 Batch several actions in one turn when you can predict them, and end each batch with a screenshot so you can see the result.
 
