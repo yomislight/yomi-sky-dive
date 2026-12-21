@@ -520,9 +520,17 @@ def describe(name: str, inp: dict) -> str:
 # ------------------------------------------------------------ agent loop ---
 
 
+SPEECH: subprocess.Popen | None = None
+
+
 def speak(text: str, voice: str | None) -> None:
+    global SPEECH
     if voice and text.strip():
-        subprocess.Popen(["say", "-v", voice, text])
+        SPEECH = subprocess.Popen(["say", "-v", voice, text])
+
+
+def speaking() -> bool:
+    return SPEECH is not None and SPEECH.poll() is None
 
 
 def cost_of(usage, fast: bool) -> float:

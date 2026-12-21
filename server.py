@@ -61,6 +61,7 @@ class State:
                 "budget": self.spend.budget,
                 "model": self.args.model,
                 "instant": self.args.instant,
+                "speaking": yomi.speaking(),
                 "setup_error": self.setup_error,
             }
 

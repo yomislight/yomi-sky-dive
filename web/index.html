@@ -88,6 +88,13 @@
   #mic { color: var(--ink2); }
   #mic:hover { background: var(--soft); }
   #mic.on { background: #fdecec; color: var(--red); }
+  #live { color: var(--ink2); }
+  #live:hover { background: var(--soft); }
+  #live.on { background: #e8efff; color: var(--blue); }
+  #live.on path { animation: wave .9s ease-in-out infinite alternate; transform-origin: center; }
+  #live.on path:nth-child(2n) { animation-delay: .3s; }
+  #live.on path:nth-child(3n) { animation-delay: .55s; }
+  @keyframes wave { from { transform: scaleY(.45); } to { transform: scaleY(1.15); } }
   #send { background: var(--ink); color: #fff; }
   #send:disabled { background: #d9d9de; cursor: default; }
   .suggest { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
@@ -147,6 +154,9 @@
     <textarea id="task" rows="1" placeholder="想让它做什么？"></textarea>
     <button id="mic" class="icon" title="用说的">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <button id="live" class="icon" title="连续语音：讲完自动执行，不用点发送">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10.5v3"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/><path d="M20 10.5v3"/></svg>
     </button>
     <button id="send" class="icon" title="执行" disabled>
       <svg id="sendIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -217,7 +227,9 @@ function render(s) {
   $("hero").classList.toggle("busy", running);
   const st = $("status");
   st.className = "status" + (s.setup_error ? " err" : "");
-  st.textContent = s.setup_error ? "❌ " + s.setup_error : running ? "正在操作你的电脑…" : "准备好了";
+  st.textContent = s.setup_error ? "❌ " + s.setup_error : running ? (live.on ? "正在操作你的电脑…说「停止」就停" : "正在操作你的电脑…")
+    : live.on ? (s.speaking ? "它在说话…" : "在听，讲完停一下就会自动执行") : live.note || "准备好了";
+  liveState(s);
   $("rec").classList.toggle("rec", s.recording);
   $("recText").textContent = s.recording ? "录制中" : "录制";
   $("spent").textContent = "$" + s.spent.toFixed(2);
@@ -300,6 +312,69 @@ if (Rec) {
 } else {
   $("mic").onclick = () => { $("task").focus(); $("status").textContent = "按两下 fn 键就能用说的"; };
 }
+
+// Continuous voice: every sentence runs by itself after a short pause, no button needed.
+const live = { on: false, rec: null, text: "", timer: 0, idle: 0, speaking: false, quietUntil: 0 };
+const PAUSE_MS = 1300, IDLE_MS = 5 * 60 * 1000;
+const bare = (t) => t.replace(/[\s，。、！？,.!?]/g, "");
+const STOP_WORDS = /^(?:停|停止|停下|停下来|快停|别动|停停停?)$/;
+const CANCEL_WORDS = /(?:取消|算了|不用了)$|^没事$/;  // also at the end: "打开计算器……算了"
+const OFF_WORDS = /^(?:关闭语音|退出语音|关掉语音|结束对话|停止聆听)$/;
+const FILLERS = /^(?:[嗯啊呃哦哎欸诶喔好对行]+|那个|这个|然后)$/;
+
+function liveStart() { try { live.rec.start(); } catch (e) { /* already listening */ } }
+function liveClear() { clearTimeout(live.timer); live.text = ""; $("task").value = ""; grow(); updateSend(); }
+function liveOff(message) {
+  live.on = false; clearTimeout(live.timer); clearTimeout(live.idle); live.rec.abort();
+  $("live").classList.remove("on"); live.note = message || "";
+}
+function liveIdle() { clearTimeout(live.idle); live.idle = setTimeout(() => liveOff("5 分钟没说话，语音已关掉"), IDLE_MS); }
+
+function liveHeard(text) {  // one finished sentence
+  const t = bare(text);
+  live.text = "";
+  if (OFF_WORDS.test(t)) { liveClear(); return liveOff(); }
+  if (running) { $("task").value = ""; if (STOP_WORDS.test(t)) api("/api/stop", {}).catch(() => {}); return; }
+  if (!t || FILLERS.test(t) || CANCEL_WORDS.test(t) || STOP_WORDS.test(t)) return liveClear();
+  $("task").value = text.trim(); grow(); go();
+}
+
+function liveState(s) {  // called on every poll: never listen to the program's own voice
+  if (!live.on) return;
+  if (s.speaking && !live.speaking) { live.speaking = true; liveClear(); live.rec.abort(); }
+  if (!s.speaking && live.speaking) { live.speaking = false; live.quietUntil = Date.now() + 400; liveStart(); }
+}
+
+if (Rec) {
+  live.rec = new Rec();
+  live.rec.lang = "zh-CN"; live.rec.continuous = true; live.rec.interimResults = true;
+  live.rec.onresult = (e) => {
+    if (!live.on || live.speaking || Date.now() < live.quietUntil) return;
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) live.text += r[0].transcript; else interim += r[0].transcript;
+    }
+    const text = live.text + interim;
+    if (!running) { $("task").value = text; grow(); updateSend(); }
+    liveIdle();
+    clearTimeout(live.timer);
+    if (running && STOP_WORDS.test(bare(text))) return liveHeard(text);  // stop at once
+    live.timer = setTimeout(() => { liveHeard(text); if (interim) live.rec.abort(); }, PAUSE_MS);
+  };
+  live.rec.onend = () => { if (live.on && !live.speaking) setTimeout(() => live.on && !live.speaking && liveStart(), 200); };
+  live.rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") liveOff("没有麦克风权限：点网址栏左边的图标允许麦克风");
+    else if (e.error === "audio-capture") liveOff("找不到麦克风");
+    else if (e.error === "network") liveOff("语音识别连不上网络");
+  };
+  $("live").onclick = () => {
+    if (live.on) return liveOff();
+    if ($("mic").classList.contains("on")) $("mic").click();
+    live.on = true; live.note = ""; live.speaking = false; live.quietUntil = 0; liveClear();
+    $("live").classList.add("on"); liveIdle(); liveStart();
+  };
+} else $("live").hidden = true;
 
 poll();
 $("task").focus();
