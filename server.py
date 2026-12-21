@@ -170,6 +170,11 @@ class Handler(BaseHTTPRequestHandler):
             S.log("⏹  收到停止，马上停")
             return self._json(200, {"ok": True})
 
+        if path == "/api/clear":  # empties the page's history; spending is kept
+            with S.lock:
+                S.lines.clear()
+            return self._json(200, {"ok": True})
+
         if path == "/api/record":
             want = bool(data.get("on"))
             if want and S.recorder is None:

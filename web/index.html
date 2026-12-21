@@ -133,6 +133,7 @@
     <label>预算上限（美元）<input id="budget" type="number" min="0.05" max="3" step="0.1"></label>
     <label class="row" title="开 App、算数、调音量这类指令直接做，不花钱。想录 AI 操作的画面就关掉">简单指令不问 AI<input id="instant" type="checkbox"></label>
     <div class="small" id="model"></div>
+    <button class="quit" id="clear" style="color:inherit">清空记录</button>
     <button class="quit" id="quit">结束 Yomi Sky Dive</button>
   </div>
 </div>
@@ -285,6 +286,11 @@ $("menu").onclick = (e) => e.stopPropagation();
 document.addEventListener("click", () => $("menu").classList.remove("open"));
 $("budget").onchange = (e) => api("/api/budget", { budget: e.target.value }).catch(() => {});
 $("instant").onchange = (e) => api("/api/instant", { on: e.target.checked }).catch(() => {});
+$("clear").onclick = async () => {
+  await api("/api/clear", {}).catch(() => {});
+  $("feed").replaceChildren(); turn = null; after = 0;
+  $("menu").classList.remove("open");
+};
 $("quit").onclick = async () => {
   if (!confirm("结束 Yomi Sky Dive？录制中的影片会自动存好。")) return;
   await api("/api/quit", {}).catch(() => {});
