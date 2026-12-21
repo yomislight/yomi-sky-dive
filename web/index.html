@@ -242,7 +242,8 @@ async function poll() {
     after = s.next;
     render(s);
   } catch (e) {
-    $("status").textContent = "已断开连接";
+    if (e.message === "forbidden") return location.reload();  // the app was restarted: get the new page
+    $("status").textContent = "已断开连接，双击 Yomi Sky Dive 图标启动";
   }
   setTimeout(poll, 500);
 }
