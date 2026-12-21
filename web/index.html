@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yomi Sky Dive</title>
+<style>
+  :root {
+    --ink: #0d0d0d; --ink2: #5d5d66; --ink3: #9a9aa3; --line: #ececf0; --soft: #f4f4f6;
+    --red: #e5484d; --blue: #3f7bff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; color: var(--ink); background: #fff;
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
+         padding: 14px 22px; background: rgba(255,255,255,.82); backdrop-filter: blur(14px); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; letter-spacing: -.2px; }
+  .brand svg { width: 18px; height: 18px; }
+  .spacer { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px;
+          border-radius: 999px; background: var(--soft); font-size: 13.5px; color: var(--ink2); }
+  .chip:hover { background: #ebebef; }
+  .chip b { color: var(--ink); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #c7c7cd; }
+  .chip.rec { background: #fdecec; color: var(--red); }
+  .chip.rec .dot { background: var(--red); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  .menu { position: absolute; right: 22px; top: 56px; width: 260px; padding: 14px; border-radius: 18px;
+          background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04); display: none; }
+  .menu.open { display: block; }
+  .menu label { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--ink2); }
+  .menu input { width: 86px; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line);
+                font: inherit; text-align: right; }
+  .menu .row { margin-top: 12px; }
+  .menu .row input { width: 18px; height: 18px; accent-color: var(--ink); }
+  .menu .small { font-size: 12.5px; color: var(--ink3); margin: 10px 0 12px; word-break: break-all; }
+  .menu .quit { width: 100%; height: 36px; border-radius: 12px; background: var(--soft); font-size: 14px; }
+  .menu .quit:hover { background: #fdecec; color: var(--red); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 4vh 22px 160px; }
+
+  /* hero: frosted pill with the pointer */
+  .hero { text-align: center; padding: 2vh 0 1vh; }
+  .stage { position: relative; width: 300px; height: 210px; margin: 0 auto; display: grid; place-items: center; }
+  .glow { position: absolute; inset: -40px; border-radius: 50%;
+          background: radial-gradient(closest-side, rgba(176,196,255,.55), rgba(220,214,255,.25) 55%, transparent 75%);
+          filter: blur(8px); transition: opacity .5s, transform .5s; }
+  .pill { position: relative; width: 196px; height: 122px; border-radius: 61px; overflow: hidden;
+          background: linear-gradient(160deg, #f4f7fb 0%, #dfe6f1 45%, #cfd3ef 100%);
+          box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -10px 24px rgba(150,160,215,.35),
+                      0 18px 40px rgba(120,130,190,.22), 0 0 0 1px rgba(255,255,255,.7); }
+  .pill::after { content: ""; position: absolute; inset: 6px 18px auto; height: 40%; border-radius: 50px;
+                 background: linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,0)); }
+  .pointer { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -20px 0 0 -20px;
+             filter: drop-shadow(0 4px 6px rgba(0,0,0,.18)); }
+  .busy .pointer { animation: roam 3.2s ease-in-out infinite; }
+  .busy .glow { transform: scale(1.08); animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes roam {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-46px, -14px); }
+    50% { transform: translate(34px, 12px) scale(.92); }
+    75% { transform: translate(-12px, 20px); }
+  }
+  @keyframes breathe { 50% { opacity: .6; } }
+  h1 { margin: 6px 0 4px; font-size: 32px; font-weight: 600; letter-spacing: -.6px; }
+  .sub { margin: 0; color: var(--ink2); font-size: 15.5px; }
+  .status { margin-top: 10px; font-size: 13px; color: var(--ink3); min-height: 20px; }
+  .status.err { color: var(--red); }
+
+  /* composer */
+  .composer { margin-top: 26px; display: flex; align-items: flex-end; gap: 8px; padding: 10px 10px 10px 20px;
+              border-radius: 30px; background: #fff;
+              box-shadow: 0 6px 28px rgba(0,0,0,.07), 0 0 0 1px rgba(0,0,0,.07); transition: box-shadow .2s; }
+  .composer:focus-within { box-shadow: 0 8px 32px rgba(0,0,0,.09), 0 0 0 1px rgba(0,0,0,.14); }
+  textarea { flex: 1; border: 0; outline: none; resize: none; font: inherit; font-size: 16.5px; line-height: 1.5;
+             padding: 8px 0; max-height: 160px; background: transparent; color: var(--ink); }
+  textarea::placeholder { color: #a5a5ad; }
+  .icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .icon svg { width: 20px; height: 20px; }
+  #mic { color: var(--ink2); }
+  #mic:hover { background: var(--soft); }
+  #mic.on { background: #fdecec; color: var(--red); }
+  #send { background: var(--ink); color: #fff; }
+  #send:disabled { background: #d9d9de; cursor: default; }
+  .suggest { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+  .suggest button { height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; color: var(--ink2);
+                    box-shadow: 0 0 0 1px var(--line); }
+  .suggest button:hover { background: var(--soft); color: var(--ink); }
+  .hint { text-align: center; margin-top: 14px; font-size: 12.5px; color: var(--ink3); }
+
+  /* activity */
+  #feed { margin-top: 34px; }
+  .turn { margin-bottom: 26px; animation: rise .35s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .ask { display: flex; justify-content: flex-end; }
+  .ask span { max-width: 80%; padding: 10px 16px; border-radius: 22px; background: var(--soft); font-size: 15.5px; }
+  .steps { margin: 14px 0 0 4px; padding-left: 18px; border-left: 2px solid var(--line); }
+  .step { position: relative; font-size: 14px; color: var(--ink2); padding: 3px 0; }
+  .step::before { content: ""; position: absolute; left: -24px; top: 11px; width: 10px; height: 10px; border-radius: 50%;
+                  background: #fff; box-shadow: 0 0 0 2px #d3d3da; }
+  .step:last-child::before { box-shadow: 0 0 0 2px var(--blue); }
+  .answer { margin-top: 12px; font-size: 16px; line-height: 1.6; color: var(--ink); }
+  .meta { margin-top: 6px; font-size: 12.5px; color: var(--ink3); }
+  .err { color: var(--red); }
+  .note { font-size: 13px; color: var(--ink3); text-align: center; margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32"><path d="M3 3 L12 31 L18 18 L31 12 Z" fill="#0d0d0d" stroke="#0d0d0d" stroke-width="4" stroke-linejoin="round"/></svg>
+    Yomi Sky Dive
+  </div>
+  <span class="spacer"></span>
+  <button id="rec" class="chip" title="录主屏幕和麦克风，关掉时自动存到「录屏」文件夹"><span class="dot"></span><span id="recText">录制</span></button>
+  <button id="money" class="chip" title="设置">已花 <b id="spent">$0.00</b> / <span id="budgetText">$1.00</span></button>
+  <div id="menu" class="menu">
+    <label>预算上限（美元）<input id="budget" type="number" min="0.05" max="3" step="0.1"></label>
+    <label class="row" title="开 App、算数、调音量这类指令直接做，不花钱。想录 AI 操作的画面就关掉">简单指令不问 AI<input id="instant" type="checkbox"></label>
+    <div class="small" id="model"></div>
+    <button class="quit" id="quit">结束 Yomi Sky Dive</button>
+  </div>
+</div>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="stage">
+      <div class="glow"></div>
+      <div class="pill">
+        <svg class="pointer" viewBox="0 0 32 32"><path d="M3 3 L12 31 L18 18 L31 12 Z" fill="#3a3a40" stroke="#3a3a40" stroke-width="5" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <h1>Yomi Sky Dive</h1>
+    <p class="sub">说一句话，看它替你操作电脑。</p>
+    <div class="status" id="status">连接中…</div>
+  </section>
+
+  <div class="composer">
+    <textarea id="task" rows="1" placeholder="想让它做什么？"></textarea>
+    <button id="mic" class="icon" title="用说的">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <button id="send" class="icon" title="执行" disabled>
+      <svg id="sendIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </div>
+  <div class="suggest" id="suggest">
+    <button>打开计算机算 12 乘 34</button>
+    <button>打开备忘录，新建一条：Yomi Sky Dive 测试成功</button>
+    <button>打开 Safari，查今天比特币的价格</button>
+  </div>
+  <div class="hint">Enter 执行 · 连按两次 Esc 停止 · 你一动鼠标键盘，它就让开 · 开头加「用AI」就一定交给 AI</div>
+
+  <div id="feed"></div>
+</main>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = (id) => document.getElementById(id);
+const ARROW = '<path d="M12 19V5M5 12l7-7 7 7"/>';
+const SQUARE = '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>';
+let after = 0, running = false, alive = true, ready = false, turn = null;
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function newTurn(task) {
+  turn = el("div", "turn");
+  const ask = el("div", "ask"); ask.appendChild(el("span", "", task));
+  turn.appendChild(ask);
+  turn.steps = el("div", "steps"); turn.steps.hidden = true;
+  turn.appendChild(turn.steps);
+  $("feed").prepend(turn);
+}
+
+// Turn the program's log lines into a conversation.
+function addLines(lines) {
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line.startsWith("🪂")) continue;
+    if (line.startsWith("🎙️")) { newTurn(line.replace(/^🎙️\s*/, "")); continue; }
+    if (/^(🔴|💾|⏹|💡|⏳)/.test(line)) { $("feed").prepend(el("div", "note", line)); continue; }
+    if (!turn) newTurn("");
+    if (line.startsWith("✅")) turn.appendChild(el("div", "answer", line.replace(/^✅\s*/, "")));
+    else if (line.startsWith("⏱️")) turn.appendChild(el("div", "meta", line.replace(/^⏱️\s*/, "")));
+    else if (/^(❌|⚠️|🛑)/.test(line)) turn.appendChild(el("div", "meta err", line));
+    else { turn.steps.hidden = false; turn.steps.appendChild(el("div", "step", line.replace(/^\S+\s+/, ""))); }
+  }
+}
+
+function render(s) {
+  running = s.running;
+  ready = !s.setup_error;
+  $("hero").classList.toggle("busy", running);
+  const st = $("status");
+  st.className = "status" + (s.setup_error ? " err" : "");
+  st.textContent = s.setup_error ? "❌ " + s.setup_error : running ? "正在操作你的电脑…" : "准备好了";
+  $("rec").classList.toggle("rec", s.recording);
+  $("recText").textContent = s.recording ? "录制中" : "录制";
+  $("spent").textContent = "$" + s.spent.toFixed(2);
+  $("budgetText").textContent = "$" + Number(s.budget).toFixed(2);
+  if (document.activeElement !== $("budget")) $("budget").value = s.budget;
+  $("instant").checked = s.instant;
+  $("model").textContent = s.model ? "模型：" + s.model : "";
+  $("send").title = running ? "停止" : "执行";
+  $("sendIcon").innerHTML = running ? SQUARE : ARROW;
+  updateSend();
+}
+
+function updateSend() {
+  $("send").disabled = !ready || (!running && !$("task").value.trim());
+}
+
+async function poll() {
+  if (!alive) return;
+  try {
+    const s = await api("/api/state?after=" + after);
+    addLines(s.lines);
+    after = s.next;
+    render(s);
+  } catch (e) {
+    $("status").textContent = "已断开连接";
+  }
+  setTimeout(poll, 500);
+}
+
+async function go() {
+  const task = $("task").value.trim();
+  if (!task || running) return;
+  try {
+    await api("/api/run", { task });
+    $("task").value = ""; grow(); updateSend();
+  } catch (e) { $("status").className = "status err"; $("status").textContent = "❌ " + e.message; }
+}
+
+function grow() { const t = $("task"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+
+$("send").onclick = () => running ? api("/api/stop", {}) : go();
+$("task").addEventListener("input", () => { grow(); updateSend(); });
+$("task").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); }
+});
+document.querySelectorAll("#suggest button").forEach((b) => (b.onclick = () => {
+  $("task").value = b.textContent; grow(); updateSend(); $("task").focus();
+}));
+$("rec").onclick = () => api("/api/record", { on: !$("rec").classList.contains("rec") }).catch(() => {});
+$("money").onclick = (e) => { e.stopPropagation(); $("menu").classList.toggle("open"); };
+$("menu").onclick = (e) => e.stopPropagation();
+document.addEventListener("click", () => $("menu").classList.remove("open"));
+$("budget").onchange = (e) => api("/api/budget", { budget: e.target.value }).catch(() => {});
+$("instant").onchange = (e) => api("/api/instant", { on: e.target.checked }).catch(() => {});
+$("quit").onclick = async () => {
+  if (!confirm("结束 Yomi Sky Dive？录制中的影片会自动存好。")) return;
+  await api("/api/quit", {}).catch(() => {});
+  alive = false;
+  $("status").textContent = "已结束，可以关掉这个页面";
+};
+
+// Voice: the browser's speech recognition when it has one, otherwise macOS dictation.
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Rec) {
+  const rec = new Rec();
+  rec.lang = "zh-CN"; rec.interimResults = true;
+  let base = "";
+  rec.onresult = (e) => {
+    let text = "";
+    for (const r of e.results) text += r[0].transcript;
+    $("task").value = base + text; grow(); updateSend();
+  };
+  rec.onend = () => $("mic").classList.remove("on");
+  rec.onerror = () => { $("mic").classList.remove("on"); $("status").textContent = "语音没听到，可以改按两下 fn 用系统听写"; };
+  $("mic").onclick = () => {
+    if ($("mic").classList.contains("on")) return rec.stop();
+    base = $("task").value; $("mic").classList.add("on"); rec.start();
+  };
+} else {
+  $("mic").onclick = () => { $("task").focus(); $("status").textContent = "按两下 fn 键就能用说的"; };
+}
+
+poll();
+$("task").focus();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Never publish your key
+openrouter.env
+*.env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Created on your own Mac
+Yomi Sky Dive.app/
+selftest/
+录屏/

@@ -1,0 +1,7 @@
+anthropic>=2.22
+pyautogui>=0.9.54
+pillow
+pyobjc-framework-Cocoa
+pyobjc-framework-Quartz
+pyobjc-framework-ScreenCaptureKit
+pyobjc-framework-ApplicationServices

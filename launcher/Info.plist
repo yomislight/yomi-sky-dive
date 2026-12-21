@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Yomi Sky Dive</string>
+  <key>CFBundleDisplayName</key><string>Yomi Sky Dive</string>
+  <key>CFBundleIdentifier</key><string>local.skydive.launcher</string>
+  <key>CFBundleExecutable</key><string>SkyDive</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSAppleEventsUsageDescription</key><string>Yomi Sky Dive 需要在终端里启动后台服务。</string>
+</dict>
+</plist>

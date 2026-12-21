@@ -1,0 +1,26 @@
+#!/bin/zsh
+# Starts the local page server in a minimized Terminal window (Terminal holds the Screen
+# Recording and Accessibility permissions); the server then opens the page in the browser.
+# If it is already running, just open the page.
+APP_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="$(dirname "$APP_DIR")"
+if lsof -iTCP:8765 -sTCP:LISTEN >/dev/null 2>&1; then
+  open "http://127.0.0.1:8765/"
+  exit 0
+fi
+if [[ ! -x "$ROOT/.venv/bin/python" ]]; then
+  osascript -e 'display alert "Yomi Sky Dive" message "找不到运行环境。请把图标留在工程文件夹里，并先运行 install.sh。"'
+  exit 1
+fi
+osascript - "$ROOT" <<'OSA'
+on run argv
+  set root to item 1 of argv
+  tell application "Terminal"
+    set t to do script "cd " & quoted form of root & " && clear && exec .venv/bin/python server.py"
+    delay 0.6
+    try
+      set miniaturized of (first window whose selected tab is t) to true
+    end try
+  end tell
+end run
+OSA
